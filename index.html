@@ -13,7 +13,7 @@
       --card: #1a2030;
       --accent: #e8524a;
       --accent2: #ff7b6b;
-      --gold: #f5c518;
+      --gold: #f5c518
       --text: #e8eaf0;
       --text2: #9399a6;
       --text3: #5c6370;
@@ -920,14 +920,13 @@ async function openMoviePanel(movieId) {
   document.getElementById('movie-panel').classList.add('open');
   document.getElementById('panel-body').innerHTML = '<div class="loading" style="padding:60px;"><div class="spinner"></div></div>';
 
-  const [movieRes, creditsSnap, reviewsSnap] = await Promise.all([
+  const [movieRes, reviewsSnap] = await Promise.all([
     fetch(`${TMDB_BASE}/movie/${movieId}?api_key=${TMDB_KEY}&language=ko-KR&append_to_response=credits`).then(r=>r.json()),
-    null,
-    getDocs(query(collection(db,'reviews'), where('movieId','==',movieId), orderBy('createdAt','desc')))
+    getDocs(query(collection(db,'reviews'), where('movieId','==',movieId)))
   ]);
 
   const m = movieRes;
-  const reviews = reviewsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const reviews = reviewsSnap.docs.map(d=>({id:d.id,...d.data()}))    .sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
 
   // Crew
   const credits = m.credits || {};
@@ -1124,11 +1123,11 @@ async function deleteReview(reviewId) {
 async function loadProfile(userId) {
   const [userSnap, reviewsSnap] = await Promise.all([
     getDoc(doc(db,'users',userId)),
-    getDocs(query(collection(db,'reviews'), where('userId','==',userId), orderBy('createdAt','desc')))
+    getDocs(query(collection(db,'reviews'), where('userId','==',userId)))
   ]);
   if (!userSnap.exists()) { showToast('존재하지 않는 사용자입니다.', 'error'); showHome(); return; }
   const user = { id: userId, ...userSnap.data() };
-  const reviews = reviewsSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const reviews = reviewsSnap.docs.map(d=>({id:d.id,...d.data()}))    .sort((a,b) => (b.createdAt?.seconds||0) - (a.createdAt?.seconds||0));
 
   // Photo
   const photoEl = document.getElementById('profile-photo');
